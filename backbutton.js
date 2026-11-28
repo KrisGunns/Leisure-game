@@ -29,6 +29,7 @@
 
     // Top-most first. Each entry: [overlay id, how to close it].
     const LAYERS = [
+        ['privacyPolicyOverlay', (el) => { if (el.dataset.review === '1') el.remove(); /* first-run: must be read + accepted */ }],
         ['gameDialogOverlay', (el) => { el.remove(); }],
         ['tutorialOverlay', () => { /* must be read: BACK is swallowed, OK closes it */ return true; }],
         ['fishingOverlay', () => press(byId('fishingCancel'))],

@@ -23,6 +23,7 @@ function wipeLocalDataAndRestart() {
         try {
             localStorage.removeItem(SAVE_KEY);
             localStorage.removeItem(SAVE_BACKUP_KEY);
+            if (typeof guestSaveForget === 'function') guestSaveForget();   // the wipe must not be undone by the sign-out restoring the old guest save
             if (typeof accountSignOut === 'function') accountSignOut();   // local sign-out only (clears the stored session)
         } catch (e) { /* storage unavailable */ }
         window.location.reload();
@@ -30,12 +31,12 @@ function wipeLocalDataAndRestart() {
     if (signedIn) wipeReleaseLockOnly().then(finish, finish); else finish();
 }
 
-// Where the policy page is hosted (GitHub Pages). Change this if the site moves; use the same URL in Play Console.
+// Public URL of the web copy of the policy (for Play Console). The in-game screen is policy.js.
 const PRIVACY_POLICY_URL = 'https://krisgunns.github.io/Leisure-game/privacy.html';
 
 // ---- Delete account (Google Play requires an in-app way to delete the account AND its data) ----------------
 // Signed-in players only. Asks for the password again (fresh sign-in proves it is really them), then deletes the
-// cloud save document (saves/{uid}) and the Firebase login itself. The save kept on THIS device is NOT touched:
+// cloud save document (saves/{uid}) and the Firebase login itself. This device returns to the save it had before sign-in (see guestsave.js):
 // the player keeps playing locally as a signed-out player. Order matters: save first, login second, so a failure
 // never leaves a login-less orphan save in the cloud (the login is what proves ownership).
 async function deleteAccountAndData(password) {
@@ -55,7 +56,7 @@ async function deleteAccountAndData(password) {
 
 function openDeleteAccountDialog(card) {
     showGameDialog({
-        message: '⚠️ DELETE ACCOUNT\n\nThis permanently deletes your login and your cloud save. It cannot be undone.\nThe progress on THIS device is kept.\n\nEnter your password to confirm:',
+        message: '⚠️ DELETE ACCOUNT\n\nThis permanently deletes your login and your cloud save. It cannot be undone.\nThis device goes back to the save it had before you signed in.\n\nEnter your password to confirm:',
         input: true, okText: 'DELETE', danger: true
     }, async (pw) => {
         if (!pw) { showInfoToast('Enter your password to delete the account.'); return; }
@@ -85,7 +86,7 @@ function openDeleteAccountDialog(card) {
             card.appendChild(acctButton('❌ Delete account & cloud data', '#7b241c', () => openDeleteAccountDialog(card)));
         }
         card.appendChild(acctButton('📄 Privacy policy', '#566573', () => {
-            try { window.open(PRIVACY_POLICY_URL, '_blank'); } catch (e) { window.location.href = PRIVACY_POLICY_URL; }
+            if (typeof openPrivacyPolicy === 'function') openPrivacyPolicy(true);
         }));
         card.appendChild(acctButton('🗑️ Wipe local data', '#a93226', () => {
             const signedIn = (typeof account !== 'undefined') && !!account;

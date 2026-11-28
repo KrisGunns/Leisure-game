@@ -1796,3 +1796,15 @@ New `wipe.js` (loaded after `account.js`; `account.js` itself is unchanged): it 
 **Verified:** Playwright with mocked Firebase calls (right password: sign-in, DELETE doc, delete login, signed out; wrong password: nothing deleted) and back-button stack order. Not tested against real Firebase.
 **Phone test advisable:** back button and account deletion (use a throwaway account).
 **Files:** `wipe.js`, `backbutton.js`, `privacy.html`, `delete-account.html`, `index.html` (one script tag), `ROADMAP.md`, `CHANGELOG.md`.
+
+### 2026-11-28 (95) — In-game privacy policy, sign-out restores the phone's own save
+
+**Added**
+- **`policy.js`** (new): a full-screen Privacy Policy shown on first launch. ACCEPT stays locked ("Scroll to the end to accept") until the player scrolls to the bottom; acceptance is remembered (`POLICY_KEY`, bump `POLICY_VERSION` to ask everyone again). **Settings > 📄 Privacy policy** now opens the same screen in read-only mode (Close button). BACK is ignored on the first-run screen and closes the review screen. Fill the three constants at the top (`POLICY_CONTACT`, `POLICY_DEVELOPER`, `POLICY_DATE`) and keep the text in sync with `privacy.html`.
+- **`guestsave.js`** (new, after `wipe.js`): fixes save duplication. Signing in / creating an account first stashes the save kept on the phone; every sign-out (Sign out button, lost session to another device, Delete account) puts that stash back and reloads, so an account's progress no longer stays on the phone to be linked to another email. A failed sign-in discards the stash. Wipe local data clears the stash. Accounts signed in before this update have no stash, so their first sign-out behaves as before (local save kept).
+- Lost-session sign-out now reloads the game (after OK, or after 20 s) so the restored save is actually loaded.
+- Delete account text now says the device returns to its pre-sign-in save.
+
+**Known limit:** the phone's own (guest) save can still be uploaded into an account when it is first linked, so one guest save can seed one account, then be linked to another later. Fully closing that needs the guest save to be cleared on first link (say if wanted).
+**Verified:** Playwright (policy lock/unlock/accept, BACK behaviour, guest stash/restore/fail/legacy). **Phone test advisable:** sign in, play, sign out; the phone should show its pre-sign-in progress; then sign into a second email and check it does not receive account 1's progress.
+**Files:** `policy.js`, `guestsave.js`, `wipe.js`, `backbutton.js`, `index.html`, `ROADMAP.md`, `CHANGELOG.md`.
